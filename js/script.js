@@ -124,6 +124,205 @@
     });
   }
 
+  // ---------------------------------------------------------
+  // ReactBits-inspired effects (vanilla ports)
+  // ---------------------------------------------------------
+
+  // BlurText + GradientText: split hero heading into staggered words
+  document.querySelectorAll("[data-blur-text]").forEach(function (el) {
+    var text = el.textContent.trim();
+    var accentWord = el.getAttribute("data-gradient-word");
+    el.setAttribute("aria-label", text);
+    el.textContent = "";
+    var words = text.split(/\s+/);
+    words.forEach(function (word, i) {
+      var span = document.createElement("span");
+      span.className = "bt-word" + (word === accentWord ? " gradient-text" : "");
+      span.style.setProperty("--i", i);
+      span.setAttribute("aria-hidden", "true");
+      span.textContent = word;
+      el.appendChild(span);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(" "));
+    });
+  });
+
+  // DecryptedText: section titles scramble, then resolve left to right
+  if (!prefersReducedMotion && "IntersectionObserver" in window) {
+    var SCRAMBLE = "!<>-_\\/[]{}=+*^?#ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
+
+    var decrypt = function (el) {
+      var original = el.getAttribute("data-original");
+      var revealed = 0;
+      var tick = 0;
+      var render = function () {
+        var out = "";
+        for (var i = 0; i < original.length; i++) {
+          var ch = original.charAt(i);
+          out += (i < revealed || ch === " ")
+            ? ch
+            : SCRAMBLE.charAt(Math.floor(Math.random() * SCRAMBLE.length));
+        }
+        el.textContent = out;
+      };
+      render();
+      var timer = setInterval(function () {
+        tick++;
+        if (tick % 2 === 0) revealed++;
+        if (revealed >= original.length) {
+          clearInterval(timer);
+          el.textContent = original;
+        } else {
+          render();
+        }
+      }, 35);
+    };
+
+    var decryptObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          decrypt(entry.target);
+          decryptObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.6 });
+
+    document.querySelectorAll(".section-title").forEach(function (title) {
+      title.setAttribute("data-original", title.textContent);
+      title.setAttribute("aria-label", title.textContent);
+      decryptObserver.observe(title);
+    });
+  }
+
+  // DotGrid: dots in the hero swell and glow near the pointer
+  var heroEl = document.getElementById("home");
+  if (heroEl && canHover && !prefersReducedMotion) {
+    var dotCanvas = document.createElement("canvas");
+    dotCanvas.className = "dot-grid";
+    dotCanvas.setAttribute("aria-hidden", "true");
+    heroEl.insertBefore(dotCanvas, heroEl.firstChild);
+    var dctx = dotCanvas.getContext("2d");
+
+    var GAP = 28, BASE_R = 1.4, MAX_R = 4, REACH = 150;
+    var dotW = 0, dotH = 0, running = false;
+    var mouse = { x: -9999, y: -9999, level: 0, target: 0 };
+
+    var drawDots = function () {
+      var cs = getComputedStyle(root);
+      var base = cs.getPropertyValue("--text-muted").trim();
+      var hot = cs.getPropertyValue("--accent-strong").trim();
+      dctx.clearRect(0, 0, dotW, dotH);
+      for (var x = GAP / 2; x < dotW; x += GAP) {
+        for (var y = GAP / 2; y < dotH; y += GAP) {
+          var dx = x - mouse.x, dy = y - mouse.y;
+          var t = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / REACH) * mouse.level;
+          dctx.globalAlpha = 0.22 + 0.78 * t;
+          dctx.fillStyle = t > 0.02 ? hot : base;
+          dctx.beginPath();
+          dctx.arc(x, y, BASE_R + (MAX_R - BASE_R) * t, 0, Math.PI * 2);
+          dctx.fill();
+        }
+      }
+      dctx.globalAlpha = 1;
+    };
+
+    var loop = function () {
+      mouse.level += (mouse.target - mouse.level) * 0.12;
+      drawDots();
+      if (mouse.target === 1 || Math.abs(mouse.level) > 0.01) {
+        requestAnimationFrame(loop);
+      } else {
+        running = false;
+        mouse.level = 0;
+        drawDots();
+      }
+    };
+    var kick = function () {
+      if (!running) { running = true; requestAnimationFrame(loop); }
+    };
+
+    var resizeDots = function () {
+      var rect = heroEl.getBoundingClientRect();
+      var dpr = window.devicePixelRatio || 1;
+      dotW = rect.width; dotH = rect.height;
+      dotCanvas.width = dotW * dpr;
+      dotCanvas.height = dotH * dpr;
+      dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawDots();
+    };
+    if ("ResizeObserver" in window) new ResizeObserver(resizeDots).observe(heroEl);
+    else window.addEventListener("resize", resizeDots);
+    resizeDots();
+
+    heroEl.addEventListener("pointermove", function (event) {
+      var rect = heroEl.getBoundingClientRect();
+      mouse.x = event.clientX - rect.left;
+      mouse.y = event.clientY - rect.top;
+      mouse.target = 1;
+      kick();
+    });
+    heroEl.addEventListener("pointerleave", function () {
+      mouse.target = 0;
+      kick();
+    });
+    // Repaint with the right colors when the theme changes
+    new MutationObserver(drawDots).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+
+  // ClickSpark: radial sparks burst from every click
+  if (!prefersReducedMotion) {
+    var sparkCanvas = document.createElement("canvas");
+    sparkCanvas.className = "click-spark";
+    sparkCanvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(sparkCanvas);
+    var sctx = sparkCanvas.getContext("2d");
+    var sparks = [];
+    var sparkRaf = null;
+    var SPARK_MS = 450, SPARK_COUNT = 8, SPARK_RADIUS = 32;
+
+    var sizeSparkCanvas = function () {
+      var dpr = window.devicePixelRatio || 1;
+      sparkCanvas.width = window.innerWidth * dpr;
+      sparkCanvas.height = window.innerHeight * dpr;
+      sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    sizeSparkCanvas();
+    window.addEventListener("resize", sizeSparkCanvas);
+
+    var sparkTick = function (now) {
+      sctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      sparks = sparks.filter(function (s) { return now - s.start < SPARK_MS; });
+      sparks.forEach(function (s) {
+        var p = (now - s.start) / SPARK_MS;
+        var eased = 1 - Math.pow(1 - p, 3);
+        var from = eased * SPARK_RADIUS;
+        var to = from + 10 * (1 - eased);
+        sctx.globalAlpha = 1 - p;
+        sctx.strokeStyle = s.color;
+        sctx.lineWidth = 2;
+        sctx.lineCap = "round";
+        sctx.beginPath();
+        sctx.moveTo(s.x + from * Math.cos(s.angle), s.y + from * Math.sin(s.angle));
+        sctx.lineTo(s.x + to * Math.cos(s.angle), s.y + to * Math.sin(s.angle));
+        sctx.stroke();
+      });
+      sctx.globalAlpha = 1;
+      sparkRaf = sparks.length ? requestAnimationFrame(sparkTick) : null;
+    };
+
+    document.addEventListener("click", function (event) {
+      var color = getComputedStyle(root).getPropertyValue("--accent-strong").trim();
+      var now = performance.now();
+      for (var i = 0; i < SPARK_COUNT; i++) {
+        sparks.push({
+          x: event.clientX, y: event.clientY,
+          angle: (Math.PI * 2 * i) / SPARK_COUNT,
+          start: now, color: color
+        });
+      }
+      if (!sparkRaf) sparkRaf = requestAnimationFrame(sparkTick);
+    });
+  }
+
   // Footer year
   document.getElementById("year").textContent = new Date().getFullYear();
 })();
