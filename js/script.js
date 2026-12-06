@@ -209,7 +209,7 @@
     var drawDots = function () {
       var cs = getComputedStyle(root);
       var base = cs.getPropertyValue("--text-muted").trim();
-      var hot = cs.getPropertyValue("--accent-strong").trim();
+      var hot = cs.getPropertyValue("--brand").trim();
       dctx.clearRect(0, 0, dotW, dotH);
       for (var x = GAP / 2; x < dotW; x += GAP) {
         for (var y = GAP / 2; y < dotH; y += GAP) {
@@ -310,7 +310,7 @@
     };
 
     document.addEventListener("click", function (event) {
-      var color = getComputedStyle(root).getPropertyValue("--accent-strong").trim();
+      var color = getComputedStyle(root).getPropertyValue("--accent").trim();
       var now = performance.now();
       for (var i = 0; i < SPARK_COUNT; i++) {
         sparks.push({
