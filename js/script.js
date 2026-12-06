@@ -323,6 +323,128 @@
     });
   }
 
+  // ---------------------------------------------------------
+  // Motion (motion.dev) animations
+  // ---------------------------------------------------------
+  if (window.Motion && !prefersReducedMotion) {
+    var animate = window.Motion.animate;
+    var inView = window.Motion.inView;
+    var scrollLink = window.Motion.scroll;
+    var stagger = window.Motion.stagger;
+    root.classList.add("motion-ready");
+
+    var once = function (el) {
+      if (el.getAttribute("data-motion-done")) return false;
+      el.setAttribute("data-motion-done", "1");
+      return true;
+    };
+
+    // 1. Scroll progress bar, linked to page scroll
+    var progress = document.createElement("div");
+    progress.className = "scroll-progress";
+    progress.setAttribute("aria-hidden", "true");
+    document.body.appendChild(progress);
+    scrollLink(animate(progress, { scaleX: [0, 1] }, { ease: "linear" }));
+
+    // 2. Tech tags spring in with a stagger when their card scrolls into view
+    inView(".tech-tags", function (el) {
+      if (!once(el)) return;
+      animate(
+        el.children,
+        { opacity: [0, 1], scale: [0.7, 1] },
+        { delay: stagger(0.045), type: "spring", duration: 0.5, bounce: 0.35 }
+      );
+    });
+
+    // 3. "Now" list slides in, then the dots gently pulse
+    inView(".now-list", function (el) {
+      if (!once(el)) return;
+      animate(
+        el.querySelectorAll("li"),
+        { opacity: [0, 1], x: [-24, 0] },
+        { delay: stagger(0.12), type: "spring", duration: 0.7, bounce: 0.2 }
+      );
+      animate(
+        el.querySelectorAll(".now-dot"),
+        { scale: [1, 1.5, 1] },
+        { duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: stagger(0.35, { startDelay: 1 }) }
+      );
+    });
+
+    // 4. Project cards re-enter with a spring stagger when the filter changes.
+    //    Uses the CSS `translate` property so it never fights the cards' hover transform.
+    filterButtons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        animate(
+          document.querySelectorAll(".project-card:not(.is-hidden)"),
+          { opacity: [0, 1], translate: ["0px 18px", "0px 0px"] },
+          { delay: stagger(0.07), type: "spring", duration: 0.6, bounce: 0.2 }
+        );
+      });
+    });
+
+    // 5. Theme toggle icon spins in on click
+    themeToggle.addEventListener("click", function () {
+      animate(
+        themeToggle.querySelectorAll("svg"),
+        { rotate: [-120, 0], scale: [0.4, 1] },
+        { type: "spring", stiffness: 260, damping: 16 }
+      );
+    });
+
+    // 6. Project thumbnail glyphs drift (parallax) as each card scrolls through the viewport
+    projectCards.forEach(function (card) {
+      var glyph = card.querySelector(".thumb-glyph");
+      if (!glyph) return;
+      scrollLink(animate(glyph, { y: [-16, 16] }, { ease: "linear" }), {
+        target: card,
+        offset: ["start end", "end start"]
+      });
+    });
+
+    // 7. Experience timeline line draws itself as you scroll
+    var timeline = document.querySelector(".timeline");
+    if (timeline) {
+      var track = document.createElement("div");
+      track.className = "timeline-line";
+      track.setAttribute("aria-hidden", "true");
+      var fill = document.createElement("div");
+      fill.className = "timeline-line-fill";
+      track.appendChild(fill);
+      timeline.appendChild(track);
+      scrollLink(animate(fill, { scaleY: [0, 1] }, { ease: "linear" }), {
+        target: timeline,
+        offset: ["start 75%", "end 55%"]
+      });
+    }
+
+    // 8. Nav underline glides between links on a spring
+    var indicator = document.createElement("span");
+    indicator.className = "nav-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+    navLinks.appendChild(indicator);
+    var indicatorPlaced = false;
+
+    var moveIndicator = function () {
+      var active = navLinks.querySelector("a.is-active");
+      if (!active || window.innerWidth <= 700) return;
+      animate(
+        indicator,
+        { x: active.offsetLeft, y: active.offsetTop + active.offsetHeight - 2, width: active.offsetWidth },
+        indicatorPlaced ? { type: "spring", stiffness: 420, damping: 34 } : { duration: 0 }
+      );
+      indicatorPlaced = true;
+    };
+    new MutationObserver(moveIndicator).observe(navLinks, {
+      attributes: true, attributeFilter: ["class"], subtree: true
+    });
+    window.addEventListener("resize", function () { indicatorPlaced = false; moveIndicator(); });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { indicatorPlaced = false; moveIndicator(); });
+    }
+    moveIndicator();
+  }
+
   // Footer year
   document.getElementById("year").textContent = new Date().getFullYear();
 })();
