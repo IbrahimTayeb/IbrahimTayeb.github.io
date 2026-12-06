@@ -346,30 +346,43 @@
     document.body.appendChild(progress);
     scrollLink(animate(progress, { scaleX: [0, 1] }, { ease: "linear" }));
 
+    // Runs `play` when an element scrolls into view. Uses a native observer, and a
+    // safety timer un-hides the content even if the animation never runs.
+    var revealOnView = function (selector, play, safetyMs) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          io.unobserve(el);
+          try { play(el); } catch (err) { /* fall through to the safety timer */ }
+          setTimeout(function () { el.classList.add("motion-in"); }, safetyMs);
+        });
+      }, { threshold: 0.1 });
+      document.querySelectorAll(selector).forEach(function (el) { io.observe(el); });
+    };
+
     // 2. Tech tags spring in with a stagger when their card scrolls into view
-    inView(".tech-tags", function (el) {
-      if (!once(el)) return;
+    revealOnView(".tech-tags", function (el) {
       animate(
-        el.children,
+        Array.prototype.slice.call(el.children),
         { opacity: [0, 1], scale: [0.7, 1] },
         { delay: stagger(0.045), type: "spring", duration: 0.5, bounce: 0.35 }
       );
-    });
+    }, 2000);
 
     // 3. "Now" list slides in, then the dots gently pulse
-    inView(".now-list", function (el) {
-      if (!once(el)) return;
+    revealOnView(".now-list", function (el) {
       animate(
-        el.querySelectorAll("li"),
+        Array.prototype.slice.call(el.querySelectorAll("li")),
         { opacity: [0, 1], x: [-24, 0] },
         { delay: stagger(0.12), type: "spring", duration: 0.7, bounce: 0.2 }
       );
       animate(
-        el.querySelectorAll(".now-dot"),
+        Array.prototype.slice.call(el.querySelectorAll(".now-dot")),
         { scale: [1, 1.5, 1] },
         { duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: stagger(0.35, { startDelay: 1 }) }
       );
-    });
+    }, 2500);
 
     // 4. Project cards re-enter with a spring stagger when the filter changes.
     //    Uses the CSS `translate` property so it never fights the cards' hover transform.

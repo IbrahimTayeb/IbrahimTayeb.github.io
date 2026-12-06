@@ -630,8 +630,8 @@ body {
 }
 
 /* Staggered tech tags + "Now" list */
-.motion-ready .tech-tags span,
-.motion-ready .now-list li { opacity: 0; }
+.motion-ready .tech-tags:not(.motion-in) span,
+.motion-ready .now-list:not(.motion-in) li { opacity: 0; }
 
 /* Scroll-drawn timeline line */
 .timeline { position: relative; }
