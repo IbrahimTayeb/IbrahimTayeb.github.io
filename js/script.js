@@ -95,6 +95,35 @@
     });
   });
 
+  // Pointer-driven ReactBits-inspired card spotlight
+  document.querySelectorAll("[data-spotlight]").forEach(function (card) {
+    card.addEventListener("pointermove", function (event) {
+      var bounds = card.getBoundingClientRect();
+      card.style.setProperty("--pointer-x", (event.clientX - bounds.left) + "px");
+      card.style.setProperty("--pointer-y", (event.clientY - bounds.top) + "px");
+    });
+  });
+
+  // Subtle magnetic pull for primary hero actions
+  var canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (canHover && !prefersReducedMotion) {
+    document.querySelectorAll(".hero-actions .btn").forEach(function (button) {
+      button.classList.add("magnetic");
+      button.addEventListener("pointermove", function (event) {
+        var bounds = button.getBoundingClientRect();
+        var offsetX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 8;
+        var offsetY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 8;
+        button.style.setProperty("--magnetic-x", offsetX + "px");
+        button.style.setProperty("--magnetic-y", offsetY + "px");
+      });
+      button.addEventListener("pointerleave", function () {
+        button.style.setProperty("--magnetic-x", "0px");
+        button.style.setProperty("--magnetic-y", "0px");
+      });
+    });
+  }
+
   // Footer year
   document.getElementById("year").textContent = new Date().getFullYear();
 })();
