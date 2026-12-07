@@ -668,3 +668,36 @@ body {
   .motion-ready .nav-indicator { display: block; }
   .motion-ready .nav-links a.is-active::after { display: none; }
 }
+
+/* ==========================================================
+   Icons (inline SVG, stroke follows currentColor)
+   ========================================================== */
+.icon { width: 1.1em; height: 1.1em; flex-shrink: 0; }
+.btn .icon { width: 18px; height: 18px; }
+.btn-primary:hover .icon:last-child:not(:first-child) { transform: translateX(2px); }
+.btn .icon { transition: transform .15s ease; }
+
+.fact-label, .contact-label { display: inline-flex; align-items: center; gap: 8px; }
+.fact-label .icon, .contact-label .icon { width: 16px; height: 16px; }
+
+.exp-company { display: flex; align-items: center; gap: 8px; }
+.exp-company .icon { width: 16px; height: 16px; }
+.exp-dates { display: inline-flex; align-items: center; gap: 6px; }
+.exp-dates .icon { width: 15px; height: 15px; }
+
+.skill-group h3 { display: flex; align-items: center; gap: 10px; }
+.skill-group h3 .icon {
+  width: 32px; height: 32px;
+  padding: 7px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.thumb-glyph { color: #fff; display: grid; place-items: center; }
+.icon-thumb { width: 52px; height: 52px; stroke-width: 1.6; }
+
+.project-links a { display: inline-flex; align-items: center; gap: 6px; }
+.project-links a .icon { width: 16px; height: 16px; }
+.project-links a .icon:last-child { transition: transform .15s ease; }
+.project-links a:hover .icon:last-child { transform: translateX(3px); }
